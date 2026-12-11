@@ -148,7 +148,7 @@ body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #
 .quiz-opt { padding: 12px 20px; border-radius: 12px; font-size: 1.2em; font-weight: 700; cursor: pointer; border: 2px solid #ddd; background: white; transition: all 0.3s; font-family: 'Tajawal'; text-align: center; }
 .quiz-opt:hover:not(.disabled) { border-color: #667eea; transform: scale(1.03); }
 .quiz-opt.correct { background: #4CAF50 !important; color: white !important; border-color: #4CAF50 !important; }
-.quiz-opt.wrong { background: #FF5252 !important; color: white !important; border-color: #FF5252 !important; }
+.quiz-opt.wrong { background: #FFF3E0 !important; color: #BF6A00 !important; border-color: #FFB74D !important; }
 .quiz-opt.disabled { cursor: default; opacity: 0.7; }
 .quiz-feedback { margin-top: 15px; padding: 15px; border-radius: 12px; text-align: center; animation: popIn 0.5s ease-out; }
 .quiz-feedback.success { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); }
@@ -169,7 +169,7 @@ body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #
 #final-screen { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .final-trophy { font-size: 4em; animation: bounce 1s ease-in-out infinite; margin-bottom: 20px; }
 .final-title { font-size: 2.2em; font-weight: 900; color: white; margin-bottom: 15px; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-.final-sub { font-size: 1.3em; color: rgba(255,255,255,0.9); margin-bottom: 25px; }
+.final-sub { max-width: 640px; line-height: 1.9; padding: 0 12px; font-size: 1.3em; color: rgba(255,255,255,0.9); margin-bottom: 25px; }
 .score-card { background: rgba(255,255,255,0.95); border-radius: 20px; padding: 25px; margin-bottom: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
 .score-display { font-size: 1.5em; font-weight: 800; color: #FFD700; }
 .btn-restart { padding: 12px 30px; border-radius: 15px; font-size: 1.1em; font-weight: 700; cursor: pointer; border: none; background: linear-gradient(135deg, #FFD700, #FF8E53); color: #5D4037; font-family: 'Tajawal'; transition: transform 0.3s; }
@@ -190,6 +190,10 @@ body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #
 .sound-toggle:hover { transform: scale(1.1); }
 .sound-hint { margin-top: 18px; color: rgba(255,255,255,0.85); font-size: 1em; font-weight: 600; animation: hintPulse 1.8s ease-in-out infinite; }
 @keyframes hintPulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+.btn-survey { display: inline-block; margin-bottom: 14px; padding: 12px 30px; border-radius: 15px; font-size: 1.1em; font-weight: 800; background: #fff; color: #5D4037; text-decoration: none; box-shadow: 0 6px 20px rgba(0,0,0,0.2); font-family: 'Tajawal'; }
+.explain { margin-top: 10px; padding: 10px 12px; background: rgba(255,255,255,0.75); border-radius: 10px; font-size: 1em; line-height: 1.9; font-weight: 600; color: #444; text-align: right; }
+.try-again { margin-top: 10px; font-weight: 700; color: #BF6A00; }
+.streak { margin-top: 10px; font-weight: 800; color: #E65100; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -347,20 +351,64 @@ body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #
 
 <!-- FINAL SCREEN -->
 <div id="final-screen">
-  <div class="final-trophy">🏆</div>
-  <h1 class="final-title">مبروك! أكملت جميع الأقسام!</h1>
-  <p class="final-sub">أنت الآن خبير في قواعد إشارات الأعداد الصحيحة!</p>
+  <div class="final-trophy" id="final-trophy">🏆</div>
+  <h1 class="final-title" id="final-title">مبروك! أكملت جميع الأقسام!</h1>
+  <p class="final-sub" id="final-sub"></p>
   <div class="score-card">
     <div style="font-size:3em;margin-bottom:10px;">⭐</div>
     <div class="score-display" id="final-score">النتيجة: —</div>
   </div>
-  <button class="btn-restart" onclick="restartAll()">🔄 إعادة من البداية</button>
+  <a class="btn-survey" id="survey-link" href="#" style="display:none" target="_blank" rel="noopener">📝 شاركنا رأيك في اللعبة</a>
+  <button class="btn-restart" id="restart-btn" onclick="restartAll()">🔄 إعادة من البداية</button>
 </div>
 
 <script>
 // State
-const encouragements = ['🌟 ممتاز! أنت عبقري!','🎉 رائع جداً! استمر!','💪 أحسنت! إجابة صحيحة!','🏆 مبدع! أنت نجم الرياضيات!','✨ مذهل! واصل التميز!','🚀 يا لها من إجابة رائعة!','👏 برافو! أنت الأفضل!','🎯 أصبت في المرمى!'];
-const wrongResponses = ['💪 لا بأس! حاول مرة أخرى','🤔 فكّر قليلاً أكثر وأنت ستصل!','📝 راجع القاعدة وحاول مجدداً','🌈 الخطأ طريق النجاح! أعد المحاولة'];
+const PRAISE = ['🌟 أحسنت! إجابة صحيحة', '🎉 رائع! أنت تتقدم بثبات', '💪 ممتاز! فهمت القاعدة جيداً', '👏 برافو! استمر هكذا', '✨ عمل جميل! إجابتك صحيحة', '🎯 أصبت الهدف! أحسنت'];
+const PRAISE_RETRY = ['💪 أحسنت! لم تستسلم وأصبت الإجابة', '🌟 رائع! إصرارك أوصلك للإجابة الصحيحة', '👏 جميل! تعلّمت من المحاولة الأولى'];
+const GENTLE = ['🌱 ليست هذه الإجابة، لكن لا بأس! الخطأ جزء من التعلّم', '💛 محاولة جميلة! لنراجع القاعدة معاً ثم نجرّب مرة أخرى', '🌈 لا بأس، أنت تتعلم! انظر إلى التلميح وأعد المحاولة', '🤍 ليست الإجابة الصحيحة هذه المرة، لكنك تستطيع! جرّب مرة ثانية'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// Builds the rule reminder (hint) and the worked solution from the question itself
+function explainQ(item) {
+  const m = item.q.match(/^\(?([+−]?)(\d+)\)?\s*([+−×÷])\s*\(([+−])(\d+)\)/);
+  if (!m) return null;
+  let s1 = m[1] || '+', a = +m[2], op = m[3], s2 = m[4], b = +m[5];
+  const E = t => '<span dir="rtl">' + t + '</span>';
+  const P = (s, n) => '(' + s + toAr(n) + ')';
+  const ans = toAr(item.a);
+  if (op === '×' || op === '÷') {
+    const same = s1 === s2, val = op === '×' ? a * b : a / b;
+    return {
+      rule: same ? 'الإشارتان متشابهتان ← النتيجة موجبة' : 'الإشارتان مختلفتان ← النتيجة سالبة',
+      work: (op === '×' ? 'نضرب' : 'نقسم') + ' القيمتين ' + E(toAr(a) + ' ' + op + ' ' + toAr(b) + ' = ' + toAr(val)) +
+            '، والإشارتان ' + (same ? 'متشابهتان فالنتيجة موجبة' : 'مختلفتان فالنتيجة سالبة') + ' ← ' + E(ans)
+    };
+  }
+  let pre = '', preWork = '';
+  if (op === '−') {
+    if (s2 === '−') {
+      pre = 'طرح العدد السالب يتحول إلى جمع ← ';
+      preWork = E(P(s1, a) + ' − ' + P('−', b) + ' ⟸ ' + P(s1, a) + ' + ' + P('+', b)) + '، ثم ';
+      s2 = '+';
+    } else {
+      pre = 'نحوّل الطرح إلى جمع العدد المعاكس ← ';
+      preWork = E(P(s1, a) + ' − ' + P('+', b) + ' ⟸ ' + P(s1, a) + ' + ' + P('−', b)) + '، ثم ';
+      s2 = '−';
+    }
+  }
+  if (s1 === s2) {
+    return {
+      rule: pre + 'الإشارتان متشابهتان ← نجمع القيمتين ونكتب نفس الإشارة',
+      work: preWork + 'نجمع ' + E(toAr(a) + ' + ' + toAr(b) + ' = ' + toAr(a + b)) + ' ونكتب نفس الإشارة (' + (s1 === '−' ? 'سالبة' : 'موجبة') + ') ← ' + E(ans)
+    };
+  }
+  const big = Math.max(a, b), small = Math.min(a, b), sb = a >= b ? s1 : s2;
+  return {
+    rule: pre + 'الإشارتان مختلفتان ← نطرح القيمة الأصغر من الأكبر ونأخذ إشارة العدد الأكبر قيمة',
+    work: preWork + 'نطرح ' + E(toAr(big) + ' − ' + toAr(small) + ' = ' + toAr(big - small)) + '، والعدد الأكبر قيمة إشارته ' + (sb === '−' ? 'سالبة' : 'موجبة') + ' ← ' + E(ans)
+  };
+}
 
 // Create particles
 (function(){
@@ -446,7 +494,7 @@ const sfx = {
   click()    { tone(660, 0, 0.08, 'triangle', 0.15); },
   start()    { [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.1, 0.25, 'triangle', 0.2)); },
   correct()  { [N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.09, 0.22, 'sine', 0.25)); },
-  wrong()    { tone(220, 0, 0.18, 'sawtooth', 0.12); tone(165, 0.16, 0.3, 'sawtooth', 0.12); },
+  wrong()    { tone(330, 0, 0.16, 'sine', 0.12); tone(262, 0.15, 0.28, 'sine', 0.10); },
   complete() { [N.C5, N.E5, N.G5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.11, 0.28, 'triangle', 0.22)); },
   welcome()  { [N.G5 / 2, N.C5, N.E5, N.G5, N.C6].forEach((f, i) => { tone(f, i * 0.16, 0.5, 'triangle', 0.22); tone(f * 2, i * 0.16, 0.35, 'sine', 0.08); }); tone(N.E6, 0.9, 0.9, 'sine', 0.12); tone(N.C6, 0.9, 0.9, 'triangle', 0.14); },
   final()    { [N.C5, N.E5, N.G5, N.C6, N.G5, N.C6, N.E6].forEach((f, i) => tone(f, i * 0.14, 0.4, 'triangle', 0.25)); }
@@ -591,7 +639,7 @@ function initQuizzes() {
   qState = {};
   totalFirstTry = 0;
   Object.keys(QUIZZES).forEach(id => {
-    qState[id] = { i: 0, score: 0, missed: false, done: false, qs: shuffle(QUIZZES[id].q) };
+    qState[id] = { i: 0, score: 0, missed: false, done: false, tries: 0, streak: 0, qs: shuffle(QUIZZES[id].q) };
     renderQuiz(id);
   });
 }
@@ -611,12 +659,18 @@ function renderQuiz(id) {
     const box = el('div', 'quiz-feedback success');
     box.appendChild(el('div', 'feedback-msg success', '🎉 أنهيت الاختبار!<br>نتيجتك من أول محاولة: ' + toAr(st.score) + '/' + toAr(st.qs.length)));
     const idx = SECTION_ORDER.indexOf(cfg.section);
-    const isLast = idx === SECTION_ORDER.length - 1;
-    const btn = el('button', 'btn-next', isLast ? 'عرض النتيجة النهائية 🏆' : 'القسم التالي ←');
-    btn.onclick = () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (isLast) showFinal(); else showSection(SECTION_ORDER[idx + 1]);
-    };
+    const SECTION_NAMES = { addition: 'الجمع', subtraction: 'الطرح', multdiv: 'الضرب والقسمة' };
+    const remaining = SECTION_ORDER.filter(s => !completedSections.has(s));
+    let btn;
+    if (remaining.length === 0) {
+      btn = el('button', 'btn-next', 'عرض النتيجة النهائية 🏆');
+      btn.onclick = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); showFinal(); };
+    } else {
+      const after = remaining.find(s => SECTION_ORDER.indexOf(s) > idx) || remaining[0];
+      box.appendChild(el('div', 'q-hint', 'لتظهر نتيجتك النهائية، أكمل: ' + remaining.map(s => SECTION_NAMES[s]).join(' و')));
+      btn = el('button', 'btn-next', 'الانتقال إلى قسم ' + SECTION_NAMES[after] + ' ←');
+      btn.onclick = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); showSection(after); };
+    }
     box.appendChild(btn);
     body.appendChild(box);
     return;
@@ -634,7 +688,7 @@ function renderQuiz(id) {
   const buttons = [];
   shuffle(item.o).forEach(o => {
     const b = el('button', 'quiz-opt', '<span dir="rtl">' + toAr(o) + '</span>');
-    b.onclick = () => answer(id, b, o === item.a, buttons, fb);
+    b.onclick = () => answer(id, b, o === item.a, buttons, fb, item);
     buttons.push(b);
     opts.appendChild(b);
   });
@@ -642,22 +696,27 @@ function renderQuiz(id) {
   body.appendChild(fb);
 }
 
-function answer(id, btn, isCorrect, buttons, fb) {
+function answer(id, btn, isCorrect, buttons, fb, item) {
   const cfg = QUIZZES[id], st = qState[id];
-  buttons.forEach(b => b.classList.add('disabled'));
+  const ex = explainQ(item);
   fb.innerHTML = '';
   if (isCorrect) {
+    buttons.forEach(b => b.classList.add('disabled'));
     btn.classList.add('correct');
     sfx.correct();
-    if (!st.missed) { st.score++; totalFirstTry++; }
+    const first = !st.missed;
+    if (first) { st.score++; totalFirstTry++; st.streak++; } else { st.streak = 0; }
     const box = el('div', 'quiz-feedback success');
-    box.appendChild(el('div', 'feedback-msg success', encouragements[Math.floor(Math.random() * encouragements.length)]));
+    box.appendChild(el('div', 'feedback-msg success', pick(first ? PRAISE : PRAISE_RETRY)));
+    if (ex) box.appendChild(el('div', 'explain', '💡 ' + ex.work));
+    if (first && st.streak >= 3) box.appendChild(el('div', 'streak', '🔥 ' + toAr(st.streak) + ' إجابات صحيحة متتالية من أول محاولة!'));
     const lastQ = st.i === st.qs.length - 1;
     const next = el('button', 'btn-next', lastQ ? 'إنهاء الاختبار ✓' : 'السؤال التالي ←');
     next.onclick = () => {
       sfx.click();
       st.i++;
       st.missed = false;
+      st.tries = 0;
       if (st.i >= st.qs.length) { st.done = true; checkSection(cfg.section); }
       renderQuiz(id);
     };
@@ -665,14 +724,17 @@ function answer(id, btn, isCorrect, buttons, fb) {
     fb.appendChild(box);
     launchConfetti();
   } else {
-    btn.classList.add('wrong');
+    // Gentle: only this choice is dimmed, the others stay available so she can try again right away
+    btn.classList.add('wrong', 'disabled');
     sfx.wrong();
     st.missed = true;
+    st.tries++;
+    st.streak = 0;
     const box = el('div', 'quiz-feedback fail');
-    box.appendChild(el('div', 'feedback-msg fail', wrongResponses[Math.floor(Math.random() * wrongResponses.length)]));
-    const retry = el('button', 'btn-retry', '🔄 أعد المحاولة');
-    retry.onclick = () => { sfx.click(); renderQuiz(id); };
-    box.appendChild(retry);
+    box.appendChild(el('div', 'feedback-msg fail', pick(GENTLE)));
+    if (ex) box.appendChild(el('div', 'explain', '🔎 تلميح: ' + ex.rule));
+    if (ex && st.tries >= 2) box.appendChild(el('div', 'explain', '✍️ خطوات الحل: ' + ex.work));
+    box.appendChild(el('div', 'try-again', 'اختر إجابة أخرى 👆'));
     fb.appendChild(box);
   }
 }
@@ -680,6 +742,7 @@ function answer(id, btn, isCorrect, buttons, fb) {
 function checkSection(sec) {
   if (SECTION_QUIZZES[sec].every(id => qState[id].done)) {
     completedSections.add(sec);
+    Object.keys(QUIZZES).forEach(i => { if (qState[i].done) renderQuiz(i); });
     sfx.complete();
     document.getElementById('nav-' + sec).classList.add('completed');
     updateProgress();
@@ -690,13 +753,35 @@ function updateProgress() {
   document.getElementById('progress-info').textContent = '⭐ ' + toAr(completedSections.size) + '/٣ أقسام مكتملة';
 }
 
+// رابط استبانة الطالبات (Microsoft Forms). اتركيه فارغاً لإخفاء الزر.
+const SURVEY_URL = '';
+
+// عبارات الشاشة النهائية حسب الدرجة من ٢٤
+function finalMessage(score, total) {
+  if (score === total) return { icon: '🏆', title: 'مبروك! درجة كاملة!', sub: 'أنت الآن خبير في قواعد إشارات الأعداد الصحيحة!', restart: '🔄 إعادة من البداية', party: true, sound: 'final' };
+  const pct = score / total;
+  if (pct >= 20 / 24) return { icon: '🌟', title: 'ممتاز! أداء رائع', sub: 'أنت قريب جداً من الدرجة الكاملة. راجع الأسئلة التي أخطأت فيها، وأعد الاختبار لتصل إلى ' + toAr(total) + ' من ' + toAr(total) + '.', restart: '🔄 أعد الاختبار', party: true, sound: 'complete' };
+  if (pct >= 16 / 24) return { icon: '👏', title: 'جيد جداً، واصل!', sub: 'فهمك جيد، وبقليل من المراجعة تصل إلى الدرجة الكاملة. راجع القواعد والأمثلة، ثم أعد الاختبار.', restart: '🔄 أعد الاختبار', party: false, sound: 'complete' };
+  if (pct >= 12 / 24) return { icon: '💪', title: 'بداية جيدة، وتحتاج إلى مزيد من التدريب', sub: 'لا بأس، فأنت في الطريق الصحيح. ذاكر القواعد بتركيز، وحلّ الأمثلة بنفسك، ثم أعد الاختبار وستتحسن درجتك.', restart: '🔄 أعد الاختبار', party: false, sound: 'complete' };
+  return { icon: '🌱', title: 'لا تيأس، أنت تتعلم!', sub: 'درجتك تحتاج إلى اجتهاد أكبر، وهذا أمر طبيعي في بداية التعلّم. ذاكر كل قاعدة خطوة بخطوة، وأعد قراءة الأمثلة، ثم أعد الاختبار لترى تقدمك. أنت تستطيع!', restart: '🔄 أعد الاختبار بعد المذاكرة', party: false, sound: 'click' };
+}
+
 function showFinal() {
+  // لا تظهر الدرجة النهائية إلا بعد إنهاء الأقسام الثلاثة
+  if (completedSections.size < SECTION_ORDER.length) return;
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('final-screen').style.display = 'flex';
-  sfx.final();
+  const m = finalMessage(totalFirstTry, TOTAL_Q);
+  document.getElementById('final-trophy').textContent = m.icon;
+  document.getElementById('final-title').textContent = m.title;
+  document.getElementById('final-sub').textContent = m.sub;
+  document.getElementById('restart-btn').textContent = m.restart;
   document.getElementById('final-score').innerHTML = 'النتيجة: ' + toAr(totalFirstTry) + '/' + toAr(TOTAL_Q) +
     '<div style="font-size:0.6em;color:#888;font-weight:600;margin-top:6px;">الإجابات الصحيحة من أول محاولة</div>';
-  launchConfetti();
+  const sv = document.getElementById('survey-link');
+  if (SURVEY_URL) { sv.href = SURVEY_URL; sv.style.display = 'inline-block'; } else { sv.style.display = 'none'; }
+  sfx[m.sound]();
+  if (m.party) launchConfetti();
 }
 
 function restartAll() {
